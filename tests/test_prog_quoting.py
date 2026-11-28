@@ -3,7 +3,6 @@ from argparse import ArgumentParser
 
 import shtab
 
-
 RAW_PROG = "tool; echo INJECTED"
 
 
