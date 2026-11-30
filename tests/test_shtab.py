@@ -869,6 +869,26 @@ def test_zsh_subcommand_after_positional(change_dir, parser_kwargs):
     assert sorted(candidates) == ["semantics", "syntax"]
 
 
+def test_zsh_hidden_positional(change_dir):
+    parser = ArgumentParser(prog="demo")
+    parser.add_argument("--config")
+    parser.add_argument("hidden", help=SUPPRESS)
+    parser.add_argument("model")
+    subparsers = parser.add_subparsers(dest="command")
+    validate = subparsers.add_parser("validate", help="validate a model")
+    validate.add_argument("instance", choices=["input"])
+    validate.add_argument("--scope", choices=["syntax", "semantics"])
+    completion = complete(parser, "zsh")
+    # hidden positional before subcommand
+    candidates = zsh_candidates(completion, "demo --config cfg h m validate input --scope s",
+                                change_dir, "demo")
+    assert sorted(candidates) == ["semantics", "syntax"]
+    # hidden positional before subparser
+    assert "validate" in zsh_candidates(completion, "demo h m v", change_dir, "demo")
+    assert zsh_candidates(completion, "demo h m validate i", change_dir, "demo") == ["input"]
+    assert zsh_candidates(completion, "demo h", change_dir, "demo") == []
+
+
 def test_fish_subcommand_description():
     """add_parser(help=...) is used when there is no description (#231)"""
     parser = ArgumentParser(prog="test")

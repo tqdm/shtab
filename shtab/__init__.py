@@ -639,6 +639,8 @@ def complete_zsh(parser, root_prefix=None, preamble="", choice_functions=None):
                      or "").replace('""', ''))
 
     def format_positional(opt, get_help):
+        if opt.help == SUPPRESS:
+            return '": :"'
         return '"{nargs}:{help}:{pattern}"'.format(
             nargs={ONE_OR_MORE: "(*)", ZERO_OR_MORE: "(*):",
                    REMAINDER: "(-)*:"}.get(opt.nargs, ""),
@@ -653,16 +655,14 @@ def complete_zsh(parser, root_prefix=None, preamble="", choice_functions=None):
                     format_optional(opt, get_help)
                     for opt in parser._get_optional_actions() if opt.help != SUPPRESS] + [
                         format_positional(opt, get_help)
-                        for opt in parser._get_positional_actions()
-                        if opt.help != SUPPRESS and not is_subparser(opt)],
+                        for opt in parser._get_positional_actions() if not is_subparser(opt)],
                 "help": head(parser.description), "commands": [], "paths": []}}
 
     def recurse(parser, prefix, paths=None):
         paths = paths or []
         subcmds = []
-        positionals = (arg for arg in parser._get_positional_actions() if arg.help != SUPPRESS)
-        for position, sub in enumerate(positionals, 1):
-            if not is_subparser(sub):
+        for position, sub in enumerate(parser._get_positional_actions(), 1):
+            if sub.help == SUPPRESS or not is_subparser(sub):
                 continue
             all_commands[prefix]["command_position"] = position
             log.debug("subparser:choices:%s:%s", prefix, sorted(sub.choices))
@@ -680,8 +680,7 @@ def complete_zsh(parser, root_prefix=None, preamble="", choice_functions=None):
                     # positionals
                     arguments.extend(
                         format_positional(opt, get_help)
-                        for opt in subparser._get_positional_actions()
-                        if opt.help != SUPPRESS and not is_subparser(opt))
+                        for opt in subparser._get_positional_actions() if not is_subparser(opt))
                     # help text
                     desc = get_help(subparser.description or public_cmds[cmd])
                 new_pref = f"{prefix}_{wordify(cmd)}"
