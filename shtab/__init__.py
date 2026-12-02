@@ -79,9 +79,9 @@ def glob(*patterns: str) -> CompleteType:
               # $1=COMP_WORDS[1]
               _shtab_glob_compgen_{sha(patterns)}() {{
                 for ext in {join(patterns)}; do
-                  compgen -f -X "!$ext" -- $1
+                  compgen -f -X "!$ext" -- "$1"
                 done
-                compgen -d -- $1  # recurse into subdirs
+                compgen -d -- "$1"  # recurse into subdirs
               }}
               """),
             "fish": dedent(f"""
@@ -129,7 +129,7 @@ def cmd(command: str) -> CompleteType:
             "bash": dedent(f"""
               # $1=COMP_WORDS[1]
               _shtab_cmd_compgen_{sha(command)}() {{
-                compgen -W "$({command})" -- $1
+                compgen -W "$({command})" -- "$1"
               }}"""),
             "powershell": dedent(f"""
               function _shtab_cmd_compgen_{sha(command)} {{
@@ -413,12 +413,12 @@ ${nargs}
 ${preamble}
 # $1=COMP_WORDS[1]
 _shtab_compgen_files() {
-  compgen -f -- $1  # files
+  compgen -f -- "$1"  # files
 }
 
 # $1=COMP_WORDS[1]
 _shtab_compgen_dirs() {
-  compgen -d -- $1  # recurse into subdirs
+  compgen -d -- "$1"  # recurse into subdirs
 }
 
 # $1=COMP_WORDS[1]
