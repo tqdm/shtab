@@ -1120,23 +1120,49 @@ def test_bash_path_completion_in_middle_of_command(change_dir):
     shell.test('"${COMPREPLY[@]}" = "folder"')
 
 
-@pytest.mark.parametrize("filename,prefix", [
-    ("file with space.txt", "file with"),
-    ("file[1].txt", "file[1]"),])
-@pytest.mark.parametrize("directory", [False, True], ids=["file", "directory"])
-def test_bash_path_completion_special_characters(change_dir, filename, prefix, directory):
-    parser = ArgumentParser(prog="test")
-    parser.add_argument("--file").complete = shtab.DIRECTORY if directory else shtab.FILE
-    completion = shtab.complete(parser, shell="bash")
-    for name in (filename, "file-other.txt", "file1"):
+def _make_special_char_paths(change_dir, dirs=False):
+    for name in ("file with space.txt", "file[1].txt", "file-other.txt", "file1"):
         path = change_dir / name
-        if directory:
-            path.mkdir()
-        else:
-            path.touch()
+        (path.mkdir if dirs else path.touch)()
+
+
+def _bash_path_completion(completer):
+    parser = ArgumentParser(prog="test")
+    parser.add_argument('--file').complete = completer
+    return complete(parser, 'bash')
+
+
+def _assert_path_completion(completion, prefix, expected):
     shell = Bash(completion + f"\nCOMP_WORDS=(test --file '{prefix}'); "
                  "COMP_CWORD=2; _shtab_test;")
-    shell.test(f'"${{#COMPREPLY[@]}}" = 1 && "${{COMPREPLY[0]}}" = "{filename}"')
+    shell.test(f'"${{#COMPREPLY[@]}}" = 1 && "${{COMPREPLY[0]}}" = "{expected}"')
+
+
+def test_bash_file_completion_special_characters(change_dir):
+    _make_special_char_paths(change_dir)
+    completion = _bash_path_completion(shtab.FILE)
+    _assert_path_completion(completion, "file with", "file with space.txt")
+    _assert_path_completion(completion, "file[1]", "file[1].txt")
+
+
+def test_bash_dir_completion_special_characters(change_dir):
+    _make_special_char_paths(change_dir, dirs=True)
+    completion = _bash_path_completion(shtab.DIRECTORY)
+    _assert_path_completion(completion, "file with", "file with space.txt")
+    _assert_path_completion(completion, "file[1]", "file[1].txt")
+
+
+def test_bash_glob_completion_special_characters(change_dir):
+    _make_special_char_paths(change_dir)
+    completion = _bash_path_completion(shtab.glob("*.txt"))
+    _assert_path_completion(completion, "file with", "file with space.txt")
+    _assert_path_completion(completion, "file[1]", "file[1].txt")
+
+
+def test_bash_cmd_completion_special_characters(change_dir):
+    (change_dir / "file1").touch()
+    completion = _bash_path_completion(shtab.cmd("printf 'file[1].txt file-other.txt file1\\n'"))
+    _assert_path_completion(completion, "file[1]", "file[1].txt")
 
 
 def test_bash_option_completion_after_positional_path():
