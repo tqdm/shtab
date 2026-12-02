@@ -1172,3 +1172,23 @@ def test_fallbacks(shell, test_parser):
         assert "-a create -d 'create something'" in completion
         assert "-a delete -d 'myprog delete desc'" in completion
         assert "-a list -d 'myprog list'" in completion
+
+
+@fix_shell
+def test_quote_prog(shell):
+    parser = ArgumentParser(prog="tool; echo INJECTED")
+    parser.add_argument("--flag", choices=["a", "b"])
+    completion = complete(parser, shell)
+    if shell == 'bash':
+        assert completion.rstrip().endswith("'tool; echo INJECTED'")
+    elif shell == 'zsh':
+        assert "#compdef tool; echo INJECTED" in completion
+        assert "-N 'tool; echo INJECTED'" in completion
+    elif shell == 'tcsh':
+        assert "complete tool\\;\\ echo\\ INJECTED \\" in completion
+    elif shell == 'fish':
+        assert "complete -c tool\\;\\ echo\\ INJECTED -e" in completion
+    elif shell == 'powershell':
+        assert "CommandName 'tool; echo INJECTED'" in completion
+    else:
+        raise KeyError("unknown shell")
