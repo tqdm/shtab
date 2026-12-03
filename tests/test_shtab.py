@@ -853,6 +853,42 @@ def test_placeholder_help_expansion(shell):
     assert "also test thing" in completion
 
 
+@pytest.mark.parametrize("parser_kwargs", [{}, {"help": "validate model"}])
+def test_zsh_subcommand_after_positional(change_dir, parser_kwargs):
+    parser = ArgumentParser(prog="demo")
+    parser.add_argument("--config")
+    parser.add_argument("model")
+    subparsers = parser.add_subparsers(dest="command")
+    validate = subparsers.add_parser("validate", **parser_kwargs)
+    validate.add_argument("instance", choices=["input"])
+    validate.add_argument("--scope", choices=["syntax", "semantics"])
+    completion = complete(parser, "zsh")
+    assert zsh_candidates(completion, "demo model validate i", change_dir, "demo") == ["input"]
+    candidates = zsh_candidates(completion, "demo --config cfg model validate input --scope s",
+                                change_dir, "demo")
+    assert sorted(candidates) == ["semantics", "syntax"]
+
+
+def test_zsh_hidden_positional(change_dir):
+    parser = ArgumentParser(prog="demo")
+    parser.add_argument("--config")
+    parser.add_argument("hidden", help=SUPPRESS)
+    parser.add_argument("model")
+    subparsers = parser.add_subparsers(dest="command")
+    validate = subparsers.add_parser("validate", help="validate a model")
+    validate.add_argument("instance", choices=["input"])
+    validate.add_argument("--scope", choices=["syntax", "semantics"])
+    completion = complete(parser, "zsh")
+    # hidden positional before subcommand
+    candidates = zsh_candidates(completion, "demo --config cfg h m validate input --scope s",
+                                change_dir, "demo")
+    assert sorted(candidates) == ["semantics", "syntax"]
+    # hidden positional before subparser
+    assert "validate" in zsh_candidates(completion, "demo h m v", change_dir, "demo")
+    assert zsh_candidates(completion, "demo h m validate i", change_dir, "demo") == ["input"]
+    assert zsh_candidates(completion, "demo h", change_dir, "demo") == []
+
+
 def test_fish_subcommand_description():
     """add_parser(help=...) is used when there is no description (#231)"""
     parser = ArgumentParser(prog="test")
