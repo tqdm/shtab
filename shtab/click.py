@@ -10,7 +10,7 @@ __all__ = ['add_command_to', 'option']
 log = logging.getLogger(__name__)
 
 
-@click.argument('shell', default="bash", type=click.Choice(SUPPORTED_SHELLS))
+@click.argument('shell', default='bash', type=click.Choice(SUPPORTED_SHELLS))
 @click.option('--prefix', default=None, help="Prepended to generated functions to avoid clashes.")
 @click.option('--preamble', default="", help="Prepended to generated script.")
 @click.pass_context
@@ -69,7 +69,7 @@ def option(help="Print shell completion script.",  # pylint: disable=redefined-b
 def _complete_paths(arg, param):
     if isinstance(param.type, click.File):
         # for safety, don't complete files in write-only (creation) mode
-        arg.complete = FILE if set("ra+") & set(param.type.mode.lower()) else DIRECTORY
+        arg.complete = FILE if set('ra+') & set(param.type.mode.lower()) else DIRECTORY
     elif isinstance(param.type, click.Path):
         if param.type.file_okay:
             arg.complete = FILE

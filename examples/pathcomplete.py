@@ -10,15 +10,15 @@ import argparse
 import shtab  # for completion magic
 
 # mypy: disable-error-code="attr-defined"
-parser = argparse.ArgumentParser(prog="pathcomplete")
-shtab.add_argument_to(parser, ["-s", "--print-completion"])  # magic!
+parser = argparse.ArgumentParser(prog='pathcomplete')
+shtab.add_argument_to(parser, ['-s', '--print-completion'])  # magic!
 
 # file & directory tab complete
-parser.add_argument("file", nargs="?").complete = shtab.FILE
-parser.add_argument("--dir", default=".").complete = shtab.DIRECTORY
-parser.add_argument("--config").complete = shtab.glob('*.toml', '*.yml', '*.yaml', '*.json')
+parser.add_argument('file', nargs='?').complete = shtab.FILE
+parser.add_argument('--dir', default='.').complete = shtab.DIRECTORY
+parser.add_argument('--config').complete = shtab.glob('*.toml', '*.yml', '*.yaml', '*.json')
 # WARNING: shtab.cmd is (re)run by your shell on each tab press, so could be slow
-parser.add_argument("--branch",
+parser.add_argument('--branch',
                     help="git branch from current workdir").complete = shtab.cmd("git branch")
 
 

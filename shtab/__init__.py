@@ -19,9 +19,9 @@ from typing import Optional as Opt
 try:
     __version__ = version('shtab')
 except PackageNotFoundError:
-    __version__ = "UNKNOWN"
+    __version__ = 'UNKNOWN'
 __all__ = [
-    "complete", "add_argument_to", "glob", "cmd", "SUPPORTED_SHELLS", "FILE", "DIRECTORY", "DIR"]
+    'complete', 'add_argument_to', 'glob', 'cmd', 'SUPPORTED_SHELLS', 'FILE', 'DIRECTORY', 'DIR']
 log = logging.getLogger(__name__)
 
 ShellType = str
@@ -30,22 +30,22 @@ _ActionsContainerT = TypeVar('_ActionsContainerT', bound=_ActionsContainer)
 SUPPORTED_SHELLS: list[ShellType] = []
 _SUPPORTED_COMPLETERS: dict[ShellType, Callable] = {}
 CHOICE_FUNCTIONS: dict[str, CompleteType] = {
-    "file": {
-        "bash": "_shtab_compgen_files",
-        "zsh": "_files",
-        "tcsh": "f",
-        "fish": "(__fish_complete_path (commandline -ct))",
-        "powershell": "_shtab_powershell_compgen_files",
+    'file': {
+        'bash': '_shtab_compgen_files',
+        'zsh': '_files',
+        'tcsh': 'f',
+        'fish': "(__fish_complete_path (commandline -ct))",
+        'powershell': '_shtab_powershell_compgen_files',
     },
-    "directory": {
-        "bash": "_shtab_compgen_dirs",
-        "zsh": "_files -/",
-        "tcsh": "d",
-        "fish": "(__fish_complete_directories)",
-        "powershell": "_shtab_powershell_compgen_dirs",
+    'directory': {
+        'bash': '_shtab_compgen_dirs',
+        'zsh': "_files -/",
+        'tcsh': 'd',
+        'fish': "(__fish_complete_directories)",
+        'powershell': '_shtab_powershell_compgen_dirs',
     }} # yapf: disable
-FILE = CHOICE_FUNCTIONS["file"]
-DIRECTORY = DIR = CHOICE_FUNCTIONS["directory"]
+FILE = CHOICE_FUNCTIONS['file']
+DIRECTORY = DIR = CHOICE_FUNCTIONS['directory']
 FLAG_OPTION = (
     _StoreConstAction,
     _HelpAction,
@@ -69,13 +69,13 @@ def glob(*patterns: str) -> CompleteType:
     - any directory: `shtab.DIRECTORY` (instead of `glob("*/")`)
     """
     return {
-        "bash": f"_shtab_glob_compgen_{sha(patterns)}",
-        "zsh": f"_files -g '{' '.join(patterns)}'",
-        "tcsh": f"f:{{{','.join(patterns)}}}",
-        "fish": f"(_shtab_glob_compgen_{sha(patterns)})",
-        "powershell": f"_shtab_glob_compgen_{sha(patterns)}",
-        "preamble": {
-            "bash": dedent(f"""
+        'bash': f"_shtab_glob_compgen_{sha(patterns)}",
+        'zsh': f"_files -g '{' '.join(patterns)}'",
+        'tcsh': f"f:{{{','.join(patterns)}}}",
+        'fish': f"(_shtab_glob_compgen_{sha(patterns)})",
+        'powershell': f"_shtab_glob_compgen_{sha(patterns)}",
+        'preamble': {
+            'bash': dedent(f"""
               # $1=COMP_WORDS[1]
               _shtab_glob_compgen_{sha(patterns)}() {{
                 for ext in {join(patterns)}; do
@@ -84,7 +84,7 @@ def glob(*patterns: str) -> CompleteType:
                 compgen -d -- "$1"  # recurse into subdirs
               }}
               """),
-            "fish": dedent(f"""
+            'fish': dedent(f"""
               function _shtab_glob_compgen_{sha(patterns)}
                 set comp (commandline -ct)
                 for candidate in (__fish_complete_path "$comp")
@@ -98,7 +98,7 @@ def glob(*patterns: str) -> CompleteType:
                 end
               end
               """),
-            "powershell": dedent(rf"""
+            'powershell': dedent(rf"""
               function _shtab_glob_compgen_{sha(patterns)} {{
                 param([string]$WordToComplete)
                 $dir = ''
@@ -120,18 +120,18 @@ def cmd(command: str) -> CompleteType:
     Example: `cmd("git branch")`
     """
     return {
-        "bash": f"_shtab_cmd_compgen_{sha(command)}",
-        "zsh": f"($({command}))",
-        "tcsh": f"`{command}`",
-        "fish": f"({command})",
-        "powershell": f"_shtab_cmd_compgen_{sha(command)}",
-        "preamble": {
-            "bash": dedent(f"""
+        'bash': f"_shtab_cmd_compgen_{sha(command)}",
+        'zsh': f"($({command}))",
+        'tcsh': f"`{command}`",
+        'fish': f"({command})",
+        'powershell': f"_shtab_cmd_compgen_{sha(command)}",
+        'preamble': {
+            'bash': dedent(f"""
               # $1=COMP_WORDS[1]
               _shtab_cmd_compgen_{sha(command)}() {{
                 compgen -W "$({command})" -- "$1"
               }}"""),
-            "powershell": dedent(f"""
+            'powershell': dedent(f"""
               function _shtab_cmd_compgen_{sha(command)} {{
                 param([string]$WordToComplete)
                 $items = @(Invoke-Expression {_powershell_escape(command)} 2>$null)
@@ -184,7 +184,7 @@ class Choice:
         self.type = choice_type
 
     def __repr__(self) -> str:
-        return self.type + ("" if self.required else "?")
+        return self.type + ('' if self.required else '?')
 
     def __cmp__(self, other: object) -> int:
         if self.required:
@@ -203,8 +203,8 @@ class Optional:
     WARNING: deprecated. Use `.complete = ...` instead.
     Example: `ArgumentParser.add_argument(..., choices=Optional.FILE)`.
     """
-    FILE = [Choice("file")]
-    DIR = DIRECTORY = [Choice("directory")]
+    FILE = [Choice('file')]
+    DIR = DIRECTORY = [Choice('directory')]
 
 
 class Required:
@@ -212,14 +212,14 @@ class Required:
     WARNING: deprecated. Use `.complete = ...` instead.
     Example: `ArgumentParser.add_argument(..., choices=Required.FILE)`.
     """
-    FILE = [Choice("file", True)]
-    DIR = DIRECTORY = [Choice("directory", True)]
+    FILE = [Choice('file', True)]
+    DIR = DIRECTORY = [Choice('directory', True)]
 
 
 def complete2pattern(opt_complete: CompleteType, shell: str, choice_type2fn: dict[str, str],
                      preambles: list[str]) -> str:
     if isinstance(opt_complete, dict):
-        if preamble := opt_complete.get("preamble", {}).get(shell, ""):  # type: ignore[union-attr]
+        if preamble := opt_complete.get('preamble', {}).get(shell, ""):  # type: ignore[union-attr]
             preambles.append(preamble)
 
     if isinstance(opt_complete, dict):
@@ -272,7 +272,7 @@ def get_bash_commands(root_parser, root_prefix, choice_functions=None):
       nargs  : list of number of args allowed for each action (if not 0 or 1)
       preambles  : list of preamble functions
     """
-    choice_type2fn = {k: v["bash"] for k, v in CHOICE_FUNCTIONS.items()}
+    choice_type2fn = {k: v['bash'] for k, v in CHOICE_FUNCTIONS.items()}
     if choice_functions:
         choice_type2fn.update(choice_functions)
     subparsers = []
@@ -325,7 +325,7 @@ def get_bash_commands(root_parser, root_prefix, choice_functions=None):
                     choices.append(f"{prefix}_pos_{i}_choices=({join(this_positional_choices)})")
 
             # skip default `nargs` values
-            if positional.nargs not in (None, "1", "?"):
+            if positional.nargs not in (None, '1', '?'):
                 nargs.append(f"{prefix}_pos_{i}_nargs={quote(str(positional.nargs))}")
 
         if discovered_subparsers:
@@ -376,7 +376,7 @@ def get_bash_commands(root_parser, root_prefix, choice_functions=None):
     return recurse(root_parser, root_prefix)
 
 
-@mark_completer("bash")
+@mark_completer('bash')
 def complete_bash(parser, root_prefix=None, preamble="", choice_functions=None):
     """
     Returns bash syntax autocompletion script.
@@ -602,7 +602,7 @@ def escape_zsh(string):
     return head(re.sub(r"([^\w\s.,()-])", r"\\\1", str(string))) if string else ""
 
 
-@mark_completer("zsh")
+@mark_completer('zsh')
 def complete_zsh(parser, root_prefix=None, preamble="", choice_functions=None):
     """
     Returns zsh syntax autocompletion script.
@@ -614,7 +614,7 @@ def complete_zsh(parser, root_prefix=None, preamble="", choice_functions=None):
     preambles = [preamble] if preamble else []
     root_prefix = wordify(f"_shtab_{root_prefix or prog_raw}")
 
-    choice_type2fn = {k: v["zsh"] for k, v in CHOICE_FUNCTIONS.items()}
+    choice_type2fn = {k: v['zsh'] for k, v in CHOICE_FUNCTIONS.items()}
     if choice_functions:
         choice_type2fn.update(choice_functions)
 
@@ -631,32 +631,32 @@ def complete_zsh(parser, root_prefix=None, preamble="", choice_functions=None):
         return (('{nargs}{options}"[{help}]"' if (isinstance(opt, FLAG_OPTION) or opt.nargs == 0)
                  else '{nargs}{options}"[{help}]:{dest}:{pattern}"').format(
                      nargs=('"(- : *)"' if (isinstance(opt, OPTION_END) or opt.nargs == REMAINDER)
-                            else '"*"' if isinstance(opt, OPTION_MULTI) else ""),
+                            else '"*"' if isinstance(opt, OPTION_MULTI) else ''),
                      options=("{{{}}}".format(",".join(opt.option_strings)) if len(
                          opt.option_strings) > 1 else '"{}"'.format("".join(opt.option_strings))),
                      help=escape_zsh(get_help(opt) if opt.help else opt.metavar or opt.dest),
                      dest=opt.metavar or opt.dest, pattern=get_candidates(opt)
-                     or "").replace('""', ''))
+                     or "").replace('""', ""))
 
     def format_positional(opt, get_help):
         if opt.help == SUPPRESS:
             return '": :"'
         return '"{nargs}:{help}:{pattern}"'.format(
-            nargs={ONE_OR_MORE: "(*)", ZERO_OR_MORE: "(*):",
-                   REMAINDER: "(-)*:"}.get(opt.nargs, ""),
+            nargs={ONE_OR_MORE: '(*)', ZERO_OR_MORE: '(*):',
+                   REMAINDER: '(-)*:'}.get(opt.nargs, ''),
             help=escape_zsh(get_help(opt) if opt.help else opt.metavar or opt.dest),
             pattern=get_candidates(opt) or "")
 
-    # {cmd: {"help": help, "arguments": [arguments]}}
+    # {cmd: {'help': help, 'arguments': [arguments]}}
     with get_formatter(parser) as get_help:
         all_commands = {
             root_prefix: {
-                "cmd": prog, "arguments": [
+                'cmd': prog, 'arguments': [
                     format_optional(opt, get_help)
                     for opt in parser._get_optional_actions() if opt.help != SUPPRESS] + [
                         format_positional(opt, get_help)
                         for opt in parser._get_positional_actions() if not is_subparser(opt)],
-                "help": head(parser.description), "commands": [], "paths": []}}
+                'help': head(parser.description), 'commands': [], 'paths': []}}
 
     def recurse(parser, prefix, paths=None):
         paths = paths or []
@@ -664,7 +664,7 @@ def complete_zsh(parser, root_prefix=None, preamble="", choice_functions=None):
         for position, sub in enumerate(parser._get_positional_actions(), 1):
             if sub.help == SUPPRESS or not is_subparser(sub):
                 continue
-            all_commands[prefix]["command_position"] = position
+            all_commands[prefix]['command_position'] = position
             log.debug("subparser:choices:%s:%s", prefix, sorted(sub.choices))
             public_cmds = get_public_subcommands(sub)
             for cmd, subparser in sub.choices.items():
@@ -685,38 +685,38 @@ def complete_zsh(parser, root_prefix=None, preamble="", choice_functions=None):
                     desc = get_help(subparser.description or public_cmds[cmd])
                 new_pref = f"{prefix}_{wordify(cmd)}"
                 options = all_commands[new_pref] = {
-                    "cmd": cmd, "help": desc, "arguments": arguments, "paths": [*paths, cmd]}
+                    'cmd': cmd, 'help': desc, 'arguments': arguments, 'paths': [*paths, cmd]}
                 new_subcmds = recurse(subparser, new_pref, [*paths, cmd])
-                options["commands"] = {
-                    all_commands[pref]["cmd"]: all_commands[pref]
+                options['commands'] = {
+                    all_commands[pref]['cmd']: all_commands[pref]
                     for pref in new_subcmds if pref in all_commands}
                 subcmds.extend([*new_subcmds, new_pref])
                 log.debug("subcommands:%s:%s", cmd, options)
         return subcmds
 
     recurse(parser, root_prefix)
-    all_commands[root_prefix]["commands"] = {
-        options["cmd"]: options
+    all_commands[root_prefix]['commands'] = {
+        options['cmd']: options
         for prefix, options in sorted(all_commands.items())
-        if len(options.get("paths", [])) < 2 and prefix != root_prefix}
+        if len(options.get('paths', [])) < 2 and prefix != root_prefix}
     subcommands = {
         prefix: options
-        for prefix, options in all_commands.items() if options.get("commands")}
+        for prefix, options in all_commands.items() if options.get('commands')}
     subcommands.setdefault(root_prefix, all_commands[root_prefix])
     log.debug("subcommands:%s:%s", root_prefix, sorted(all_commands))
 
     def command_case(prefix, options):
-        name = options["cmd"]
-        commands = options["commands"]
-        command_position = options.get("command_position", 1)
+        name = options['cmd']
+        commands = options['commands']
+        command_position = options.get('command_position', 1)
         case_fmt_on_no_sub = """{name}) _arguments -C -s ${prefix}_{name_wordify}_options ;;"""
         case_fmt_on_sub = """{name}) {prefix}_{name_wordify} ;;"""
 
         cases = []
         for _, options in sorted(commands.items()):
-            fmt = case_fmt_on_sub if options.get("commands") else case_fmt_on_no_sub
+            fmt = case_fmt_on_sub if options.get('commands') else case_fmt_on_no_sub
             cases.append(
-                fmt.format(name=options["cmd"], name_wordify=wordify(options["cmd"]),
+                fmt.format(name=options['cmd'], name_wordify=wordify(options['cmd']),
                            prefix=prefix))
         cases = "\n\t".expandtabs(8).join(cases)
 
@@ -749,7 +749,7 @@ curcontext="$curcontext" one_or_more='(*)' remainder='(-)*:' default='*::: :->${
 """).safe_substitute(name=name, prefix=prefix, cases=cases, command_position=command_position)
 
     def command_option(prefix, options):
-        arguments = "\n  ".join(options["arguments"])
+        arguments = "\n  ".join(options['arguments'])
         return f"""\
 {prefix}_options=(
   {arguments}
@@ -760,9 +760,9 @@ curcontext="$curcontext" one_or_more='(*)' remainder='(-)*:' default='*::: :->${
 """
 
     def command_list(prefix, options):
-        name = " ".join([prog, *options["paths"]])
+        name = " ".join([prog, *options['paths']])
         commands = "\n    ".join(f'{quote(cmd)}:{quote(opt["help"])}'
-                                 for cmd, opt in sorted(options["commands"].items()))
+                                 for cmd, opt in sorted(options['commands'].items()))
         return f"""
 {prefix}_commands() {{
   local _commands=(
@@ -824,7 +824,7 @@ fi
     )
 
 
-@mark_completer("tcsh")
+@mark_completer('tcsh')
 def complete_tcsh(parser, root_prefix=None, preamble="", choice_functions=None):
     """
     Return tcsh syntax autocompletion script.
@@ -842,7 +842,7 @@ def complete_tcsh(parser, root_prefix=None, preamble="", choice_functions=None):
     index_choices = defaultdict(dict)
     preambles = [preamble] if preamble else []
 
-    choice_type2fn = {k: v["tcsh"] for k, v in CHOICE_FUNCTIONS.items()}
+    choice_type2fn = {k: v['tcsh'] for k, v in CHOICE_FUNCTIONS.items()}
     if choice_functions:
         choice_type2fn.update(choice_functions)
 
@@ -853,9 +853,9 @@ def complete_tcsh(parser, root_prefix=None, preamble="", choice_functions=None):
                 yield f"'{arg_type}/{arg_sel}/{complete_fn}/'"
         elif arg.choices:
             if check_subparser and is_subparser(arg):
-                choice_strs = ' '.join(get_public_subcommands(arg))
+                choice_strs = " ".join(get_public_subcommands(arg))
             else:
-                choice_strs = ' '.join(map(str, arg.choices))
+                choice_strs = " ".join(map(str, arg.choices))
             yield f"'{arg_type}/{arg_sel}/({choice_strs})/'"
 
     def recurse_parser(cparser, positional_idx, requirements=None):
@@ -873,9 +873,9 @@ def complete_tcsh(parser, root_prefix=None, preamble="", choice_functions=None):
             # Mingle all optional arguments for all subparsers
             for optional_str in optional.option_strings:
                 log.debug("%s| | %s", log_prefix, optional_str)
-                if optional_str.startswith('--'):
+                if optional_str.startswith("--"):
                     optionals_double.add(optional_str[2:])
-                elif optional_str.startswith('-'):
+                elif optional_str.startswith("-"):
                     optionals_single.add(optional_str[1:])
                 specials.extend(get_specials(optional, 'n', optional_str))
                 if optional.nargs != 0:
@@ -926,10 +926,10 @@ def complete_tcsh(parser, root_prefix=None, preamble="", choice_functions=None):
                 elif arg.choices:
                     nlist.append(f"if ( {condition} ) echo {join(map(str, arg.choices))}")
             if nlist:
-                nlist_str = '; '.join(nlist)
+                nlist_str = "; ".join(nlist)
                 # pad $cmd so indexing it never runs out of range.
                 # $COMMAND_LINE must stay unquoted to allow csh word splitting.
-                padding = ' '.join(['""'] * 9)
+                padding = " ".join(['""'] * 9)
                 specials.append(
                     f"'p@{str(idx)}@`set cmd=($COMMAND_LINE {padding}); {nlist_str}`@'")
 
@@ -959,10 +959,10 @@ complete ${prog} \\
         ${optionals_special} \\
         'p/*/()/'""").safe_substitute(
         preamble=f"\n# Custom Preamble\n{preamble}\n# End Custom Preamble\n" if preamble else "",
-        prog=quote_prog('tcsh', parser.prog), optionals_double=' '.join(sorted(optionals_double)),
-        optionals_single=' '.join(sorted(optionals_single)),
-        optionals_eq=''.join(f'{eq} \\\n        ' for eq in eq_specials),
-        optionals_special=' \\\n        '.join(specials))
+        prog=quote_prog('tcsh', parser.prog), optionals_double=" ".join(sorted(optionals_double)),
+        optionals_single=" ".join(sorted(optionals_single)),
+        optionals_eq="".join(f"{eq} \\\n        " for eq in eq_specials),
+        optionals_special=" \\\n        ".join(specials))
 
 
 @mark_completer('fish')
@@ -980,7 +980,7 @@ def complete_fish(parser, root_prefix=None, preamble="", choice_functions=None):
     opts_with_value = set()  # option strings which consume a following value token
     preambles = [preamble] if preamble else []
 
-    choice_type2fn = {k: v["fish"] for k, v in CHOICE_FUNCTIONS.items()}
+    choice_type2fn = {k: v['fish'] for k, v in CHOICE_FUNCTIONS.items()}
     if choice_functions:
         choice_type2fn.update(choice_functions)
 
@@ -1002,7 +1002,7 @@ def complete_fish(parser, root_prefix=None, preamble="", choice_functions=None):
     def start_output(path, pos_test=""):
         """`complete` command start, with a condition matching the (sub)command `path`."""
         cond = " ".join([f"{prefix}_using"] + [quote(cmd) for cmd in path]) + pos_test
-        return ["complete", "-c", prog, f"-n {quote(cond)}"]
+        return ['complete', '-c', prog, f"-n {quote(cond)}"]
 
     def recurse_parser(cparser: ArgumentParser, path: list[str]):
         """
@@ -1025,13 +1025,13 @@ def complete_fish(parser, root_prefix=None, preamble="", choice_functions=None):
             if not (isinstance(optional, FLAG_OPTION) or optional.nargs == 0):
                 opts_with_value.update(optional.option_strings)
                 candidates = get_candidates(optional)
-                output.append(f'-xka "{candidates}"' if candidates else "-x")
+                output.append(f'-xka "{candidates}"' if candidates else '-x')
             with get_formatter(cparser) as get_help:
                 if desc := head(
                         get_help(optional) if optional.help else optional.metavar or optional.dest
                 ):
                     output.append(f'-d {quote(desc)}')
-            completions.append(' '.join(output))
+            completions.append(" ".join(output))
 
         index = 0  # the next positional slot (number of preceding positional arguments)
         open_ended = False  # an earlier positional consumes any number of tokens
@@ -1053,14 +1053,14 @@ def complete_fish(parser, root_prefix=None, preamble="", choice_functions=None):
                     with get_formatter(subparser) as get_help:
                         if desc := get_help(subparser.description or public_cmds[subcmd]):
                             output.append(f'-d {quote(desc)}')
-                    completions.append(' '.join(output))
+                    completions.append(" ".join(output))
                     recurse_parser(subparser, path + [subcmd])
                 index += 1
 
             else:
                 # simple argument (file, name...)
                 width = (positional.nargs if isinstance(positional.nargs, int) else
-                         1 if positional.nargs in (None, "?") else None)
+                         1 if positional.nargs in (None, '?') else None)
                 candidates = get_candidates(positional)
                 if candidates:
                     output = start_output(path, pos_condition(index, width, open_ended))
@@ -1070,7 +1070,7 @@ def complete_fish(parser, root_prefix=None, preamble="", choice_functions=None):
                                 get_help(positional) if positional.
                                 help else positional.metavar or positional.dest):
                             output.append(f'-d {quote(desc)}')
-                    completions.append(' '.join(output))
+                    completions.append(" ".join(output))
                 if width is None:
                     open_ended = True
                 else:
@@ -1143,9 +1143,9 @@ ${completions}
         preamble=f"# Custom Preamble\n{preamble}\n# End Custom Preamble\n" if preamble else "",
         prog=prog,
         prefix=prefix,
-        commands=' '.join(quote(cmd) for cmd in commands),
-        opts_with_value=' '.join(quote(opt) for opt in sorted(opts_with_value)),
-        completions='\n'.join(completions),
+        commands=" ".join(quote(cmd) for cmd in commands),
+        opts_with_value=" ".join(quote(opt) for opt in sorted(opts_with_value)),
+        completions="\n".join(completions),
     )
 
 
@@ -1197,7 +1197,7 @@ def get_powershell_commands(root_parser, root_prefix, choice_functions=None):
       nargs  : dict mapping action key -> nargs value (string)
       preambles  : list of preamble functions
     """
-    choice_type2fn = {k: v["powershell"] for k, v in CHOICE_FUNCTIONS.items()}
+    choice_type2fn = {k: v['powershell'] for k, v in CHOICE_FUNCTIONS.items()}
     if choice_functions:
         choice_type2fn.update(choice_functions)
     subparsers = {}
@@ -1244,7 +1244,7 @@ def get_powershell_commands(root_parser, root_prefix, choice_functions=None):
                     choices[action_key] = this_positional_choices
             if positional.help not in (None, SUPPRESS):
                 help_text[action_key] = get_help(positional)
-            if positional.nargs not in (None, "1", "?"):
+            if positional.nargs not in (None, '1', '?'):
                 nargs[action_key] = str(positional.nargs)
         if discovered_subparsers:
             subparsers[prefix] = discovered_subparsers
@@ -1273,7 +1273,7 @@ def get_powershell_commands(root_parser, root_prefix, choice_functions=None):
     return subparsers, option_strings, compgens, choices, nargs, help_text, preambles
 
 
-@mark_completer("powershell")
+@mark_completer('powershell')
 def complete_powershell(parser, root_prefix=None, preamble="", choice_functions=None):
     """
     Returns PowerShell syntax autocompletion script.
@@ -1507,7 +1507,7 @@ Register-ArgumentCompleter -Native -CommandName ${prog} -ScriptBlock {
     )
 
 
-def complete(parser: ArgumentParser, shell: str = "bash", root_prefix: Opt[str] = None,
+def complete(parser: ArgumentParser, shell: str = 'bash', root_prefix: Opt[str] = None,
              preamble: str = "", choice_functions: Opt[Any] = None) -> str:
     """
     shell:
@@ -1548,7 +1548,7 @@ def completion_action(parent: Opt[ArgumentParser] = None, preamble: (str | dict[
 
 def add_argument_to(
     parser: _ActionsContainerT,
-    option_string: str | list[str] = "--print-completion",
+    option_string: str | list[str] = '--print-completion',
     help: str = "print shell completion script",  # pylint: disable=W0622
     parent: Opt[ArgumentParser] = None,
     preamble: str | dict[str, str] = "",
@@ -1568,11 +1568,11 @@ def add_argument_to(
     if isinstance(option_string, str):
         option_string = [option_string]
     kwargs = {
-        "choices": SUPPORTED_SHELLS, "default": None, "help": help, "metavar": metavar,
-        "action": completion_action(parent, preamble)}
+        'choices': SUPPORTED_SHELLS, 'default': None, 'help': help, 'metavar': metavar,
+        'action': completion_action(parent, preamble)}
 
     if option_string[0][0] != "-":  # subparser mode
-        kwargs.update(default=SUPPORTED_SHELLS[0], nargs="?")
+        kwargs.update(default=SUPPORTED_SHELLS[0], nargs='?')
         if parent is None:
             raise ValueError("subcommand mode: parent required")
 

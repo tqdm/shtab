@@ -24,33 +24,33 @@ def process(args):
           f" --hidden-opt={args.hidden_opt}")
 
 
-main_parser = argparse.ArgumentParser(prog="customcomplete")
-subparsers = main_parser.add_subparsers(dest="subcommand", required=True)
-parser = subparsers.add_parser("completion", help="print tab completion")
-shtab.add_argument_to(parser, "shell", parent=main_parser)  # magic!
+main_parser = argparse.ArgumentParser(prog='customcomplete')
+subparsers = main_parser.add_subparsers(dest='subcommand', required=True)
+parser = subparsers.add_parser('completion', help="print tab completion")
+shtab.add_argument_to(parser, 'shell', parent=main_parser)  # magic!
 
 # mypy: disable-error-code="attr-defined"
-parser = subparsers.add_parser("process", help="parse files")
+parser = subparsers.add_parser('process', help="parse files")
 # dynamic command tab completion builtin shortcut
-parser.add_argument("token").complete = COMPLETE_TOKEN
+parser.add_argument('token').complete = COMPLETE_TOKEN
 # file tab completion builtin shortcut
-parser.add_argument("-i", "--input-file", dest="input_name").complete = shtab.FILE
+parser.add_argument('-i', '--input-file', dest='input_name').complete = shtab.FILE
 # directory tab completion builtin shortcut
 parser.add_argument(
-    "-o",
-    "--output-name",
+    '-o',
+    '--output-name',
     help=("output file name. Completes directory names to avoid users"
           " accidentally overwriting existing files."),
 ).complete = shtab.DIRECTORY
 # glob pattern tab completion builtin shortcut
-parser.add_argument("--compose-file",
-                    metavar="yaml").complete = shtab.glob("docker-compose*.yml",
-                                                          "docker-compose*.yaml")
-parser.add_argument("suffix", choices=['json', 'csv'], default='json', nargs='?',
+parser.add_argument('--compose-file',
+                    metavar='yaml').complete = shtab.glob('docker-compose*.yml',
+                                                          'docker-compose*.yaml')
+parser.add_argument('suffix', choices=['json', 'csv'], default='json', nargs='?',
                     help="Output format")
 # custom tab completion function
-parser.add_argument("--greeting").complete = {
-    'bash': "_shtab_txt_or_hello",
+parser.add_argument('--greeting').complete = {
+    'bash': '_shtab_txt_or_hello',
     # NOTE: _files -g '(*.txt)' doesn't work inside $()
     # NOTE: without subdir recursion: "($(printf '%s ' *.txt(N)) hello salut hola ciao)",
     'zsh': "($(find -name '*.txt' | sed -e 's,^./,,') hello salut hola ciao)",
@@ -76,7 +76,7 @@ parser.add_argument("--greeting").complete = {
                 " 'find -name \"*.txt\" | sed -e \"s,^./,,\" ; echo hello salut hola ciao'",
     }} # yapf: disable
 # SUPPRESS help to exclude from CLI --help & completions
-parser.add_argument("--hidden-opt", action='store_true', help=argparse.SUPPRESS)
+parser.add_argument('--hidden-opt', action='store_true', help=argparse.SUPPRESS)
 parser.set_defaults(func=process)
 
 

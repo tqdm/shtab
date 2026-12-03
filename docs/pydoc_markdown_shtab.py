@@ -7,12 +7,12 @@ from pydoc_markdown.contrib.processors.pydocmd import PydocmdProcessor
 sub = partial(re.sub, flags=re.M)
 
 # docstrings for module-level constants
-_CONSTANT_DOCS = {'FILE': 'Existing filenames.', 'DIRECTORY': 'Existing directories.'}
+_CONSTANT_DOCS = {'FILE': "Existing filenames.", 'DIRECTORY': "Existing directories."}
 
 
 class ShtabProcessor(PydocmdProcessor):
     def _process(self, node):
-        if not getattr(node, "docstring", None):
+        if not getattr(node, 'docstring', None):
             if node.name in _CONSTANT_DOCS:
                 node.docstring = Docstring(location=node.location,
                                            content=_CONSTANT_DOCS[node.name])
