@@ -17,12 +17,28 @@ from shtab.main import get_main_parser, main
 
 fix_shell = pytest.mark.parametrize("shell", shtab.SUPPORTED_SHELLS)
 
+MAIN_EXPECTED = {
+    'bash': "complete -o bashdefault -F _shtab_shtab shtab", 'zsh': "_shtab_shtab_commands()",
+    'tcsh': "complete shtab", 'fish': "complete -c shtab",
+    'powershell': "Register-ArgumentCompleter -Native -CommandName shtab"}
+
+CUSTOM_COMPLETE = {
+    'bash': "_shtab_test_some_func", 'fish': "(_shtab_test_some_func)", 'preamble': {
+        'bash': "_shtab_test_some_func() { compgen -W 'one two' -- $1 ;}",
+        'fish': "function _shtab_test_some_func\n  printf '%s\\n' one two\nend"}}
+
 
 def complete(parser, shell, **kwargs):
     """convenience function to print for debugging in case of failure"""
     completion = shtab.complete(parser, shell, **kwargs)
     print(completion)
     return completion
+
+
+def glob_parser(*patterns):
+    parser = ArgumentParser(prog="globprog", add_help=False)
+    parser.add_argument("--config").complete = shtab.glob(*patterns)
+    return parser
 
 
 class Bash:
@@ -86,11 +102,7 @@ def test_main_self_completion(shell, capsys):
     assert exc.type is SystemExit and exc.value.code == 0
     captured = capsys.readouterr()
     assert not captured.err
-    expected = {
-        'bash': "complete -o bashdefault -F _shtab_shtab shtab", 'zsh': "_shtab_shtab_commands()",
-        'tcsh': "complete shtab", 'fish': "complete -c shtab",
-        'powershell': "Register-ArgumentCompleter -Native -CommandName shtab"}
-    assert expected[shell] in captured.out
+    assert MAIN_EXPECTED[shell] in captured.out
 
 
 @pytest.mark.parametrize('output', ["-", "stdout", "test.txt"])
@@ -100,15 +112,11 @@ def test_main_output_path(shell, capsys, change_dir, output):
     main(["-s", shell, "shtab.main.get_main_parser", "-o", output])
     captured = capsys.readouterr()
     assert not captured.err
-    expected = {
-        'bash': "complete -o bashdefault -F _shtab_shtab shtab", 'zsh': "_shtab_shtab_commands()",
-        'tcsh': "complete shtab", 'fish': "complete -c shtab",
-        'powershell': "Register-ArgumentCompleter -Native -CommandName shtab"}
     if output in ("-", "stdout"):
-        assert expected[shell] in captured.out
+        assert MAIN_EXPECTED[shell] in captured.out
     else:
         assert not captured.out
-        assert expected[shell] in (change_dir / output).read_text()
+        assert MAIN_EXPECTED[shell] in (change_dir / output).read_text()
 
 
 @fix_shell
@@ -234,14 +242,9 @@ def test_zsh_subparser_positionals_are_not_duplicated():
 @fix_shell
 def test_custom_complete(shell):
     parser = ArgumentParser(prog="test")
-    _complete = parser.add_argument("posA").complete = {
-        'bash': "_shtab_test_some_func", 'fish': "(_shtab_test_some_func)"}
-    preamble = {
-        'bash': "_shtab_test_some_func() { compgen -W 'one two' -- $1 ;}",
-        'fish': "function _shtab_test_some_func\n  printf '%s\\n' one two\nend"}
+    parser.add_argument("posA").complete = dict(CUSTOM_COMPLETE)
     # with pytest.warns(DeprecationWarning):
-    completion_deprecated = complete(parser, shell, preamble=preamble)
-    _complete['preamble'] = preamble
+    completion_deprecated = complete(parser, shell, preamble=CUSTOM_COMPLETE['preamble'])
     completion = complete(parser, shell)
     assert completion == completion_deprecated
     if shell == 'bash':
@@ -386,9 +389,7 @@ def test_fish_glob_filters_paths(case, change_dir):
         (change_dir / name).mkdir()
     (change_dir / "space dir/nested.yaml").touch()
     (change_dir / "space dir/no.txt").touch()
-    parser = ArgumentParser(prog="pathcomplete")
-    parser.add_argument("--config").complete = shtab.glob("*.toml", "*.yml", "*.yaml", "*.json")
-    completion = complete(parser, 'fish')
+    completion = complete(glob_parser("*.toml", "*.yml", "*.yaml", "*.json"), 'fish')
     expected = {
         "a.yaml", "b.json", "config.yml", "settings.toml", "with space.yaml", "subdir/",
         "space dir/"}
@@ -403,21 +404,19 @@ def test_fish_glob_filters_paths(case, change_dir):
     elif case == "nested":
         prefix = "space\\ dir/"
         expected = {"space dir/nested.yaml", "space dir/deeper folder/"}
-    assert set(fish_candidates(completion, f"pathcomplete --config {prefix}")) == expected
+    assert set(fish_candidates(completion, f"globprog --config {prefix}")) == expected
 
 
 def test_fish_glob_matches_paths_not_descriptions():
     """Description text is preserved but cannot make a nonmatching path match."""
     if not shutil.which('fish'):
         pytest.skip("fish not available")
-    parser = ArgumentParser(prog="pathcomplete")
-    parser.add_argument("--config").complete = shtab.glob("*.yaml")
-    completion = complete(parser, 'fish')
+    completion = complete(glob_parser("*.yaml"), 'fish')
     script = completion + """
 function __fish_complete_path
   printf '%s\\n' 'a.yaml\tYAML document\t' 'notes.txt\tlooks.yaml\t' 'subdir/\tDirectory\t'
 end
-complete -C 'pathcomplete --config '
+complete -C 'globprog --config '
 """
     output = subprocess.check_output(['fish', '-c', script], text=True)
     assert "a.yaml\tYAML document" in output
@@ -427,10 +426,8 @@ complete -C 'pathcomplete --config '
 
 def test_zsh_glob_spec(tmp_path):
     """glob patterns must be passed to `_files -g` as filename patterns, not a qualifier."""
-    parser = ArgumentParser(prog="test", add_help=False)
-    parser.add_argument("--config").complete = shtab.glob("*.toml", "*.yml")
-    completion = complete(parser, "zsh")
-    specs = zsh_specs(completion, "_shtab_test_options", tmp_path)
+    completion = complete(glob_parser("*.toml", "*.yml"), "zsh")
+    specs = zsh_specs(completion, "_shtab_globprog_options", tmp_path)
     assert specs == ["--config[config]:config:_files -g '*.toml *.yml'"]
 
 
@@ -441,9 +438,7 @@ def test_zsh_glob_completion(change_dir, patterns, expected):
     """Glob completion in zsh must actually complete matching files (single pattern too)."""
     for name in ("a.toml", "b.yml", "c.json", "d.txt"):
         (change_dir / name).touch()
-    parser = ArgumentParser(prog="globprog", add_help=False)
-    parser.add_argument("--config").complete = shtab.glob(*patterns)
-    completion = complete(parser, "zsh")
+    completion = complete(glob_parser(*patterns), "zsh")
     assert sorted(zsh_candidates(completion, "globprog --config ", change_dir,
                                  "globprog")) == sorted(expected)
 
@@ -853,40 +848,33 @@ def test_placeholder_help_expansion(shell):
     assert "also test thing" in completion
 
 
+@pytest.mark.parametrize("hidden", [False, True])
 @pytest.mark.parametrize("parser_kwargs", [{}, {"help": "validate model"}])
-def test_zsh_subcommand_after_positional(change_dir, parser_kwargs):
+def test_zsh_subcommand_after_positional(change_dir, parser_kwargs, hidden):
     parser = ArgumentParser(prog="demo")
     parser.add_argument("--config")
+    if hidden:
+        parser.add_argument("hidden", help=SUPPRESS)
     parser.add_argument("model")
     subparsers = parser.add_subparsers(dest="command")
     validate = subparsers.add_parser("validate", **parser_kwargs)
     validate.add_argument("instance", choices=["input"])
     validate.add_argument("--scope", choices=["syntax", "semantics"])
     completion = complete(parser, "zsh")
-    assert zsh_candidates(completion, "demo model validate i", change_dir, "demo") == ["input"]
-    candidates = zsh_candidates(completion, "demo --config cfg model validate input --scope s",
-                                change_dir, "demo")
-    assert sorted(candidates) == ["semantics", "syntax"]
-
-
-def test_zsh_hidden_positional(change_dir):
-    parser = ArgumentParser(prog="demo")
-    parser.add_argument("--config")
-    parser.add_argument("hidden", help=SUPPRESS)
-    parser.add_argument("model")
-    subparsers = parser.add_subparsers(dest="command")
-    validate = subparsers.add_parser("validate", help="validate a model")
-    validate.add_argument("instance", choices=["input"])
-    validate.add_argument("--scope", choices=["syntax", "semantics"])
-    completion = complete(parser, "zsh")
-    # hidden positional before subcommand
-    candidates = zsh_candidates(completion, "demo --config cfg h m validate input --scope s",
-                                change_dir, "demo")
-    assert sorted(candidates) == ["semantics", "syntax"]
-    # hidden positional before subparser
-    assert "validate" in zsh_candidates(completion, "demo h m v", change_dir, "demo")
-    assert zsh_candidates(completion, "demo h m validate i", change_dir, "demo") == ["input"]
-    assert zsh_candidates(completion, "demo h", change_dir, "demo") == []
+    if hidden:
+        # hidden positional before subcommand
+        candidates = zsh_candidates(completion, "demo --config cfg h m validate input --scope s",
+                                    change_dir, "demo")
+        assert sorted(candidates) == ["semantics", "syntax"]
+        # hidden positional before subparser
+        assert "validate" in zsh_candidates(completion, "demo h m v", change_dir, "demo")
+        assert zsh_candidates(completion, "demo h m validate i", change_dir, "demo") == ["input"]
+        assert zsh_candidates(completion, "demo h", change_dir, "demo") == []
+    else:
+        assert zsh_candidates(completion, "demo model validate i", change_dir, "demo") == ["input"]
+        candidates = zsh_candidates(completion, "demo --config cfg model validate input --scope s",
+                                    change_dir, "demo")
+        assert sorted(candidates) == ["semantics", "syntax"]
 
 
 def test_fish_subcommand_description():
@@ -955,10 +943,7 @@ def test_subparser_custom_complete(shell):
     parser = ArgumentParser(prog="test")
     subparsers = parser.add_subparsers()
     sub = subparsers.add_parser("sub", help="help message")
-    sub.add_argument("posA").complete = {
-        'bash': "_shtab_test_some_func", 'fish': "(_shtab_test_some_func)", 'preamble': {
-            'bash': "_shtab_test_some_func() { compgen -W 'one two' -- $1 ;}",
-            'fish': "function _shtab_test_some_func\n  printf '%s\\n' one two\nend"}}
+    sub.add_argument("posA").complete = dict(CUSTOM_COMPLETE)
     completion = complete(parser, shell)
     if shell == 'bash':
         shell = Bash(completion)
@@ -972,58 +957,23 @@ def test_subparser_custom_complete(shell):
         pytest.skip("WiP")
 
 
+@pytest.mark.parametrize("name,aliases", [("sub:cmd", ()), ("sub/cmd", ()),
+                                          ("sub", ("xsub", "ysub"))])
 @fix_shell
-def test_subparser_aliases(shell):
+def test_subparser_names(shell, name, aliases):
+    """Subcommand names with `:`/`/` and aliases must remain usable."""
     parser = ArgumentParser(prog="test")
-    subparsers = parser.add_subparsers()
-    sub = subparsers.add_parser("sub", aliases=["xsub", "ysub"], help="help message")
-    sub.add_argument("posA").complete = {
-        'bash': "_shtab_test_some_func",
-        'preamble': {'bash': "_shtab_test_some_func() { compgen -W 'one two' -- $1 ;}"}}
+    parser.add_subparsers().add_parser(name, aliases=aliases, help="help message")
     completion = complete(parser, shell)
     if shell == 'bash':
         shell = Bash(completion)
-        shell.compgen('-W "${_shtab_test_subparsers[*]}"', "s", "sub")
-        shell.compgen('-W "${_shtab_test_pos_0_choices[*]}"', "s", "sub")
-        shell.compgen('-W "${_shtab_test_subparsers[*]}"', "x", "xsub")
-        shell.compgen('-W "${_shtab_test_pos_0_choices[*]}"', "x", "xsub")
-        shell.compgen('-W "${_shtab_test_subparsers[*]}"', "y", "ysub")
-        shell.compgen('-W "${_shtab_test_pos_0_choices[*]}"', "y", "ysub")
-        shell.test('"$($_shtab_test_sub_pos_0_COMPGEN o)" = "one"')
+        for alias in (name, *aliases):
+            shell.compgen('-W "${_shtab_test_subparsers[*]}"', alias[0], alias)
+            shell.compgen('-W "${_shtab_test_pos_0_choices[*]}"', alias[0], alias)
         shell.test('-z "${_shtab_test_COMPGEN-}"')
-    else:
-        pytest.skip("WiP")
-
-
-@fix_shell
-def test_subparser_colons(shell):
-    parser = ArgumentParser(prog="test")
-    subparsers = parser.add_subparsers()
-    subparsers.add_parser("sub:cmd", help="help message")
-    completion = complete(parser, shell)
-    if shell == 'bash':
-        shell = Bash(completion)
-        shell.compgen('-W "${_shtab_test_subparsers[*]}"', "s", "sub:cmd")
-        shell.compgen('-W "${_shtab_test_pos_0_choices[*]}"', "s", "sub:cmd")
-        shell.test('-z "${_shtab_test_COMPGEN-}"')
-    else:
-        pytest.skip("WiP")
-
-
-@fix_shell
-def test_subparser_slashes(shell):
-    parser = ArgumentParser(prog="test")
-    subparsers = parser.add_subparsers()
-    subparsers.add_parser("sub/cmd", help="help message")
-    completion = complete(parser, shell)
-    if shell == 'bash':
-        shell = Bash(completion)
-        shell.compgen('-W "${_shtab_test_subparsers[*]}"', "s", "sub/cmd")
-        shell.compgen('-W "${_shtab_test_pos_0_choices[*]}"', "s", "sub/cmd")
-        shell.test('-z "${_shtab_test_COMPGEN-}"')
-    elif shell == 'zsh':
-        assert "_shtab_test_sub/cmd" not in completion
-        assert "_shtab_test_sub_cmd" in completion
+    elif shell == 'zsh' and "/" in name:
+        assert f"_shtab_test_{name}" not in completion
+        assert f"_shtab_test_{name.replace('/', '_')}" in completion
     else:
         pytest.skip("WiP")
 
@@ -1048,19 +998,30 @@ def test_add_argument_to_group_typing():
 
 @pytest.mark.parametrize("metavar", ["SHELL", "<shell>"])
 @pytest.mark.parametrize("grouped", [False, True])
+def parse_prints_completion(parser, args, capsys):
+    """`parser.parse_args(args)` should print the bash completion script and exit 0."""
+    with pytest.raises(SystemExit) as exc:
+        parser.parse_args(args)
+    assert exc.value.code == 0
+    assert capsys.readouterr().out.rstrip() == shtab.complete(parser, "bash").rstrip()
+
+
+def parse_rejects(parser, args, capsys):
+    with pytest.raises(SystemExit) as exc:
+        parser.parse_args(args)
+    assert exc.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("metavar", ["SHELL", "<shell>"])
+@pytest.mark.parametrize("grouped", [False, True])
 def test_add_argument_to_optional_metavar(metavar, grouped, capsys):
     parser = ArgumentParser(prog="test")
     target = parser.add_argument_group("completion") if grouped else parser
     assert shtab.add_argument_to(target, ["-s", "--shell"], metavar=metavar) is target
     assert f"--shell {metavar}" in parser.format_help()
-    with pytest.raises(SystemExit) as exc:
-        parser.parse_args(["--shell", "bash"])
-    assert exc.value.code == 0
-    assert capsys.readouterr().out.rstrip() == shtab.complete(parser, "bash").rstrip()
-    with pytest.raises(SystemExit) as exc:
-        parser.parse_args(["--shell", "invalid-shell"])
-    assert exc.value.code == 2
-    assert "invalid choice" in capsys.readouterr().err
+    parse_prints_completion(parser, ["--shell", "bash"], capsys)
+    parse_rejects(parser, ["--shell", "invalid-shell"], capsys)
 
 
 def test_add_argument_to_positional_metavar(capsys):
@@ -1069,14 +1030,8 @@ def test_add_argument_to_positional_metavar(capsys):
     shtab.add_argument_to(sub, "shell", parent=parser, metavar="SHELL")
     assert "[SHELL]" in sub.format_help()
     for args in (["completion", "bash"], ["completion"]):
-        with pytest.raises(SystemExit) as exc:
-            parser.parse_args(args)
-        assert exc.value.code == 0
-        assert capsys.readouterr().out.rstrip() == shtab.complete(parser, "bash").rstrip()
-    with pytest.raises(SystemExit) as exc:
-        parser.parse_args(["completion", "invalid-shell"])
-    assert exc.value.code == 2
-    assert "invalid choice" in capsys.readouterr().err
+        parse_prints_completion(parser, args, capsys)
+    parse_rejects(parser, ["completion", "invalid-shell"], capsys)
 
 
 @fix_shell
@@ -1210,29 +1165,33 @@ def test_bash_option_completion_after_positional_path():
     shell.test('"${COMPREPLY[*]}" = "--wdir"')
 
 
-@pytest.mark.parametrize("previous", ["", "--pid ", "--file ", "--directory ", "-- ", "> "])
-@pytest.mark.parametrize("word,expected", [
-    ("$SHTAB_TEST_VAR", "$SHTAB_TEST_VARIABLE "),
-    ("${SHTAB_TEST_VAR", "${SHTAB_TEST_VARIABLE} "),
-    ('"$SHTAB_TEST_VAR', '"$SHTAB_TEST_VARIABLE" '),
-    ('"${SHTAB_TEST_VAR', '"${SHTAB_TEST_VARIABLE}" '),])
-def test_bash_variable_completion(change_dir, monkeypatch, previous, word, expected):
+@pytest.fixture
+def bash_var_parser(change_dir, monkeypatch):
+    """`test` parser: plain int option plus `FILE`/`DIRECTORY`-completed ones."""
     monkeypatch.setenv("INPUTRC", os.devnull)
     monkeypatch.setenv("HISTFILE", os.devnull)
     parser = ArgumentParser(prog="test")
     parser.add_argument("--pid", type=int)
     parser.add_argument("--file").complete = shtab.FILE
     parser.add_argument("--directory").complete = shtab.DIRECTORY
+    return parser
+
+
+@pytest.mark.parametrize("previous", ["", "--pid ", "--file ", "--directory ", "-- ", "> "])
+@pytest.mark.parametrize("word,expected", [
+    ("$SHTAB_TEST_VAR", "$SHTAB_TEST_VARIABLE "),
+    ("${SHTAB_TEST_VAR", "${SHTAB_TEST_VARIABLE} "),
+    ('"$SHTAB_TEST_VAR', '"$SHTAB_TEST_VARIABLE" '),
+    ('"${SHTAB_TEST_VAR', '"${SHTAB_TEST_VARIABLE}" '),])
+def test_bash_variable_completion(change_dir, bash_var_parser, previous, word, expected):
+    parser = bash_var_parser
     completion = shtab.complete(parser, shell="bash", preamble="export SHTAB_TEST_VARIABLE=123")
     lines = bash_candidates(completion, [f"test {previous}{word}"], change_dir)
     assert lines == [f"test {previous}{expected}"]
 
 
-def test_bash_fallback_does_not_complete_filenames(change_dir, monkeypatch):
-    monkeypatch.setenv("INPUTRC", os.devnull)
-    monkeypatch.setenv("HISTFILE", os.devnull)
-    parser = ArgumentParser(prog="test")
-    parser.add_argument("--pid", type=int)
+def test_bash_fallback_does_not_complete_filenames(change_dir, bash_var_parser):
+    parser = bash_var_parser
     (change_dir / "test_file.txt").touch()
     completion = shtab.complete(parser, shell="bash")
     assert bash_candidates(completion, ["test --pid test_f"], change_dir) == ["test --pid test_f"]
