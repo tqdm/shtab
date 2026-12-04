@@ -116,3 +116,10 @@ markers = ["slow: spawns shell pty/subprocess"]
 branch = true
 [tool.coverage.report]
 show_missing = true
+
+[tool.prospector.pydocstyle]
+disable = ['D204', 'D205', 'D212', 'D413', 'D415']
+[tool.prospector.pylint]
+run = false
+[tool.prospector.mccabe.options]
+max-complexity = 31
