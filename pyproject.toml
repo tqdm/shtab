@@ -1,25 +1,25 @@
 [build-system]
-requires = ["setuptools>=77", "setuptools_scm[toml]>=3.4"]
-build-backend = "setuptools.build_meta"
+requires = ['setuptools>=77', 'setuptools_scm[toml]>=3.4']
+build-backend = 'setuptools.build_meta'
 
 [tool.setuptools_scm]
 
 [tool.setuptools.packages.find]
-include = ["shtab", "shtab.*"]
+include = ['shtab', 'shtab.*']
 
 [project.urls]
-documentation = "https://tqdm.github.io/shtab"
-repository = "https://github.com/tqdm/shtab"
-changelog = "https://github.com/tqdm/shtab/releases"
+documentation = 'https://tqdm.github.io/shtab'
+repository = 'https://github.com/tqdm/shtab'
+changelog = 'https://github.com/tqdm/shtab/releases'
 
 [project]
-name = "shtab"
-dynamic = ["version"]
-authors = [{name = "Casper da Costa-Luis", email = "casper.dcl@physics.org"}]
-maintainers = [{name = "tqdm developers", email = "devs@tqdm.ml"}]
+name = 'shtab'
+dynamic = ['version']
+authors = [{name = "Casper da Costa-Luis", email = 'casper.dcl@physics.org'}]
+maintainers = [{name = "tqdm developers", email = 'tqdm@cdcl.ml'}]
 description = "Automagic shell tab completion for Python CLI applications"
 readme = "README.rst"
-requires-python = ">=3.10"
+requires-python = '>=3.10'
 keywords = ["tab", "completion", "argparse", "shell", "bash", "zsh", "tcsh", "fish", "powershell", "pwsh"]
 license = {text = "MPL-2.0"}
 # Trove classifiers (https://pypi.org/pypi?%3Aaction=list_classifiers)
@@ -71,19 +71,19 @@ classifiers = [
     "Topic :: Utilities"]
 
 [project.optional-dependencies]
-dev = ["pytest>=6", "pytest-cov", "click"]
+dev = ['pytest>=6', 'pytest-cov', 'click']
 
 [project.scripts]
-shtab = "shtab.main:main"
+shtab = 'shtab.main:main'
 
 [tool.bandit]
-exclude_dirs = ["tests"]
-skips = ["B604"]
+exclude_dirs = ['tests']
+skips = ['B604']
 
 [tool.flake8]
 max_line_length = 99
-extend_ignore = ["E261", "N400", "P101"]
-exclude = [".git", "__pycache__", "build", "dist", ".eggs"]
+extend_ignore = ['E261', 'N400', 'P101']
+exclude = ['.git', '__pycache__', 'build', 'dist', '.eggs']
 
 [tool.yapf]
 spaces_before_comment = 2
@@ -99,7 +99,7 @@ blank_line_before_nested_class_or_def = false
 
 [tool.isort]
 line_length = 99
-known_first_party = ["shtab", "tests", "examples"]
+known_first_party = ['shtab', 'tests', 'examples']
 
 [tool.mypy]
 warn_unused_configs = true
@@ -108,7 +108,7 @@ show_error_codes = true
 no_namespace_packages = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ['tests']
 addopts = "-v --tb=short -rxs -W=error --durations=5 --cov=shtab --cov-fail-under=85"
 markers = ["slow: spawns shell pty/subprocess"]
 
