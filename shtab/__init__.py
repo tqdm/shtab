@@ -1212,6 +1212,8 @@ def get_powershell_commands(root_parser, root_prefix, choice_functions=None):
         get_help = parser._get_formatter()._expand_help
         discovered_subparsers = []
         for i, positional in enumerate(parser._get_positional_actions()):
+            if positional.help == SUPPRESS:
+                continue
             action_key = f"{prefix}_pos_{i}"
             if hasattr(positional, 'complete'):
                 comp_pattern = complete2pattern(positional.complete, 'powershell', choice_type2fn,
@@ -1253,7 +1255,7 @@ def get_powershell_commands(root_parser, root_prefix, choice_functions=None):
             (opt.option_strings for opt in parser._get_optional_actions() if opt.help != SUPPRESS),
             [])
         for optional in parser._get_optional_actions():
-            if optional == SUPPRESS:
+            if optional.help == SUPPRESS:
                 continue
             for option_string in optional.option_strings:
                 opt_key = f"{prefix}_{wordify(option_string)}"
