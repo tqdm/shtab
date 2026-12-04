@@ -798,6 +798,19 @@ def test_powershell_single_token(test_parser, change_dir):
     assert powershell_candidates(completion, "myprog c") == ['create']
 
 
+def test_powershell_hidden(change_dir):
+    parser = ArgumentParser(prog='myprog')
+    parser.add_argument('--hidden-opt', choices=['opt_secret'], help=SUPPRESS)
+    parser.add_argument('hidden', choices=['secret'], help=SUPPRESS)
+    parser.add_argument('mode', choices=['fast', 'slow'])
+    parser.add_subparsers(help=SUPPRESS).add_parser('create')
+    completion = complete(parser, 'powershell')
+    assert 'opt_secret' not in completion
+    assert powershell_candidates(completion, "myprog s") == []
+    assert powershell_candidates(completion, "myprog x s") == ['slow']
+    assert powershell_candidates(completion, "myprog x fast c") == []
+
+
 def test_powershell_case_sensitive_keys():
     """Names differing only in case must not clash (#267)"""
     parser = ArgumentParser(prog='myprog')
