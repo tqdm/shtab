@@ -1170,7 +1170,7 @@ def test_bash_option_completion_after_positional_path():
     ("myprog -r list create ''", "alpha beta"),
     ("myprog create ''", "alpha beta"),])
 def test_bash_option_value_equal_to_command_name(test_parser, words, expected):
-    """Option values matching command names must not select the command"""
+    """Option values matching command names must not select the command."""
     completion = complete(test_parser, 'bash')
     shell = Bash(completion + f"\nCOMP_WORDS=({words}); COMP_CWORD=$((${{#COMP_WORDS[@]}} - 1));"
                  " _shtab_myprog;")
