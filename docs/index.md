@@ -80,6 +80,14 @@ follow the OS-specific instructions below.
     fi
     ```
 
+=== "openSUSE"
+
+    Install `bash-completion`, which interactive shells load automatically:
+
+    ```sh
+    sudo zypper install bash-completion
+    ```
+
 === "MacOS"
 
     First run `brew install bash-completion`, then add the following to
