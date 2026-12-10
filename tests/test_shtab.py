@@ -1178,6 +1178,17 @@ def test_bash_option_completion_after_positional_path():
     shell.test('"${COMPREPLY[*]}" = "--wdir"')
 
 
+@pytest.mark.parametrize('words,expected', [
+    ("myprog --repo create ''", "create delete list"),
+    ("myprog -r list create ''", "alpha beta"),
+    ("myprog create ''", "alpha beta"),])
+def test_bash_option_value_equal_to_command_name(test_parser, words, expected):
+    completion = complete(test_parser, 'bash')
+    shell = Bash(completion + f"\nCOMP_WORDS=({words}); COMP_CWORD=$((${{#COMP_WORDS[@]}} - 1));"
+                 " _shtab_myprog;")
+    shell.test(f'"${{COMPREPLY[*]}}" = "{expected}"')
+
+
 @pytest.fixture
 def bash_var_parser(change_dir, monkeypatch):
     """`test` parser: plain int option plus `FILE`/`DIRECTORY`-completed ones."""
