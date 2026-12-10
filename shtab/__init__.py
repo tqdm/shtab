@@ -1244,7 +1244,7 @@ def get_powershell_commands(root_parser, root_prefix, choice_functions=None):
                         this_positional_choices.append(str(choice))
                 if this_positional_choices:
                     choices[action_key] = this_positional_choices
-            if positional.help not in (None, SUPPRESS):
+            if positional.help is not None:
                 help_text[action_key] = get_help(positional)
             if positional.nargs not in (None, '1', '?'):
                 nargs[action_key] = str(positional.nargs)
@@ -1266,7 +1266,7 @@ def get_powershell_commands(root_parser, root_prefix, choice_functions=None):
                         compgens[opt_key] = comp_pattern
                 if optional.choices:
                     choices[opt_key] = list(map(str, optional.choices))
-                if optional.help not in (None, SUPPRESS):
+                if optional.help is not None:
                     help_text[opt_key] = get_help(optional)
                 if optional.nargs is not None and optional.nargs != 1:
                     nargs[opt_key] = str(optional.nargs)
