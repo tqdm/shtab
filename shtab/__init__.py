@@ -1384,9 +1384,11 @@ Register-ArgumentCompleter -Native -CommandName ${prog} -ScriptBlock {
   # Walk completed tokens to determine current parser state
   foreach ($token in $tokens) {
     if ($posOnly -or $token -ne '--') {
-      # Check for subparser match
+      # Check for subparser match (not an option's or another positional's value)
       $currentSubparsers = $$${root_prefix}_subparsers[$prefix]
-      if ($currentSubparsers -and $currentSubparsers -contains $token) {
+      if ($currentSubparsers -and $currentSubparsers -contains $token -and
+        $currentActionIsPositional -and
+        $$${root_prefix}_choices[$currentActionKey] -contains $token) {
         $prefix = $prefix + '_' + (_shtab_powershell_replace_nonword $token)
         $completedPositionals = 0
         $currentActionKey = "${prefix}_pos_0"
