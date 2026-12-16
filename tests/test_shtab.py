@@ -817,6 +817,19 @@ def test_powershell_positional_value_equal_to_command_name(change_dir, cmdline, 
     assert powershell_candidates(complete(parser, 'powershell'), cmdline) == expected
 
 
+@pytest.mark.parametrize('cmdline,expected', [("myprog create ", ['alpha', 'beta']),
+                                              ("myprog x create ", ['alpha', 'beta']),
+                                              ("myprog x ", ['create', 'list'])])
+def test_powershell_optional_positional_equal_to_command_name(change_dir, cmdline, expected):
+    """An nargs='?' positional must yield a subcommand name to the subcommand."""
+    parser = ArgumentParser(prog='myprog')
+    parser.add_argument('src', nargs='?')
+    sub = parser.add_subparsers()
+    sub.add_parser('create').add_argument('name', choices=['alpha', 'beta'])
+    sub.add_parser('list')
+    assert powershell_candidates(complete(parser, 'powershell'), cmdline) == expected
+
+
 def test_powershell_single_token(test_parser, change_dir):
     completion = complete(test_parser, 'powershell')
     assert powershell_candidates(completion, "myprog --") == ['--help', '--repo']
@@ -1209,6 +1222,23 @@ def test_bash_option_completion_after_positional_path():
     ("myprog create ''", "alpha beta"),])
 def test_bash_option_value_equal_to_command_name(test_parser, words, expected):
     completion = complete(test_parser, 'bash')
+    shell = Bash(completion + f"\nCOMP_WORDS=({words}); COMP_CWORD=$((${{#COMP_WORDS[@]}} - 1));"
+                 " _shtab_myprog;")
+    shell.test(f'"${{COMPREPLY[*]}}" = "{expected}"')
+
+
+@pytest.mark.parametrize('words,expected', [
+    ("myprog create ''", "alpha beta"),
+    ("myprog x create ''", "alpha beta"),
+    ("myprog x ''", "create list"),])
+def test_bash_optional_positional_equal_to_command_name(words, expected):
+    """An nargs='?' positional must yield a subcommand name to the subcommand."""
+    parser = ArgumentParser(prog='myprog')
+    parser.add_argument('src', nargs='?')
+    sub = parser.add_subparsers()
+    sub.add_parser('create').add_argument('name', choices=['alpha', 'beta'])
+    sub.add_parser('list')
+    completion = complete(parser, 'bash')
     shell = Bash(completion + f"\nCOMP_WORDS=({words}); COMP_CWORD=$((${{#COMP_WORDS[@]}} - 1));"
                  " _shtab_myprog;")
     shell.test(f'"${{COMPREPLY[*]}}" = "{expected}"')

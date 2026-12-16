@@ -325,7 +325,7 @@ def get_bash_commands(root_parser, root_prefix, choice_functions=None):
                     choices.append(f"{prefix}_pos_{i}_choices=({join(this_positional_choices)})")
 
             # skip default `nargs` values
-            if positional.nargs not in (None, '1', '?'):
+            if positional.nargs not in (None, '1'):
                 nargs.append(f"{prefix}_pos_{i}_nargs={quote(str(positional.nargs))}")
 
         if discovered_subparsers:
@@ -460,6 +460,13 @@ _set_new_action() {
   current_action_args_start_index=$(( $word_index + 1 - $pos_only ))
 
   current_action_is_positional=$2
+
+  # an nargs='?' positional consumes like '1' but yields subcommand names to the subcommand
+  current_action_is_optional=false
+  if [[ "$2" = true && "$current_action_nargs" = "?" ]]; then
+    current_action_nargs=1
+    current_action_is_optional=true
+  fi
 }
 
 # Notes:
@@ -477,6 +484,7 @@ ${root_prefix}() {
   local current_action_args_start_index
   local current_action_choices
   local current_action_compgen
+  local current_action_is_optional
   local current_action_is_positional
   local current_action_nargs
   local current_option_strings
@@ -497,8 +505,11 @@ ${root_prefix}() {
     if [[ $pos_only = 1 || " $this_word " != " -- " ]]; then
       if [[ -n $sub_parsers && " ${sub_parsers[@]} " == *" $this_word "* &&
             "$current_action_is_positional" = true &&
-            " ${current_action_choices} " == *" $this_word "* ]]; then
-        # valid subcommand (not an option's value): add it to the prefix & reset the current action
+            ( " ${current_action_choices} " == *" $this_word "* ||
+              "$current_action_is_optional" = true ) ]]; then
+        # valid subcommand (not an option's or another positional's value;
+        # an nargs='?' positional yields the token to the subcommand):
+        # add it to the prefix & reset the action
         prefix="${prefix}_$(_shtab_replace_nonword $this_word)"
         _set_parser_defaults
       fi
@@ -1248,7 +1259,7 @@ def get_powershell_commands(root_parser, root_prefix, choice_functions=None):
                     choices[action_key] = this_positional_choices
             if positional.help is not None:
                 help_text[action_key] = get_help(positional)
-            if positional.nargs not in (None, '1', '?'):
+            if positional.nargs not in (None, '1'):
                 nargs[action_key] = str(positional.nargs)
         if discovered_subparsers:
             subparsers[prefix] = discovered_subparsers
@@ -1384,11 +1395,13 @@ Register-ArgumentCompleter -Native -CommandName ${prog} -ScriptBlock {
   # Walk completed tokens to determine current parser state
   foreach ($token in $tokens) {
     if ($posOnly -or $token -ne '--') {
-      # Check for subparser match (not an option's or another positional's value)
+      # Check for subparser match (not an option's or another positional's value;
+      # an nargs='?' positional yields the token to the subcommand)
       $currentSubparsers = $$${root_prefix}_subparsers[$prefix]
       if ($currentSubparsers -and $currentSubparsers -contains $token -and
         $currentActionIsPositional -and
-        $$${root_prefix}_choices[$currentActionKey] -contains $token) {
+        ($$${root_prefix}_choices[$currentActionKey] -contains $token -or
+        $$${root_prefix}_nargs[$currentActionKey] -eq '?')) {
         $prefix = $prefix + '_' + (_shtab_powershell_replace_nonword $token)
         $completedPositionals = 0
         $currentActionKey = "${prefix}_pos_0"
