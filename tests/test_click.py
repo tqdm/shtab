@@ -45,3 +45,12 @@ def test_rootcmd(shell, runner):
     result = runner.invoke(click_subcommand.main, ['completion', shell])
     assert GEN_HEADER in result.output
     assert result.exit_code == 0
+
+
+@fix_shell
+def test_subcommand_without_help(shell, runner, monkeypatch):
+    monkeypatch.setattr(click_subcommand.process, 'help', None)
+    result = runner.invoke(click_subcommand.main, ['completion', shell])
+    assert result.exit_code == 0
+    assert 'process' in result.output
+    assert '--config' in result.output

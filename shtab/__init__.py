@@ -247,7 +247,7 @@ def quote_prog(shell, string):
 
 def get_public_subcommands(sub) -> dict[str, str]:
     """returns {'subcommand': "help text", ...} for a given subparser"""
-    public_parsers = {id(sub.choices[i.dest]): i.help for i in sub._get_subactions()}
+    public_parsers = {id(sub.choices[i.dest]): i.help or "" for i in sub._get_subactions()}
     # check SUPPRESS to be forward-compatible with python/cpython#67037
     return {
         k: h
