@@ -811,6 +811,16 @@ def test_powershell_hidden(change_dir):
     assert powershell_candidates(completion, "myprog x fast c") == []
 
 
+def test_powershell_dict_choices(change_dir):
+    """A positional with dict choices is not a subparser"""
+    parser = ArgumentParser(prog='myprog')
+    parser.add_argument('color', choices={'red': 1, 'blue': 2})
+    parser.add_subparsers().add_parser('create')
+    completion = complete(parser, 'powershell')
+    assert powershell_candidates(completion, "myprog r") == ['red']
+    assert powershell_candidates(completion, "myprog red c") == ['create']
+
+
 def test_powershell_case_sensitive_keys():
     """Names differing only in case must not clash (#267)"""
     parser = ArgumentParser(prog='myprog')
