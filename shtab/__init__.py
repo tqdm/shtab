@@ -1226,7 +1226,7 @@ def get_powershell_commands(root_parser, root_prefix, choice_functions=None):
                 log.debug("choices:%s:%s", prefix, sorted(positional.choices, key=str))
                 this_positional_choices = []
                 for choice in positional.choices:
-                    if isinstance(positional.choices, dict):
+                    if is_subparser(positional):
                         log.debug("subcommand:%s", choice)
                         public_cmds = get_public_subcommands(positional)
                         if choice in public_cmds:
