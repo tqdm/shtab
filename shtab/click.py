@@ -99,7 +99,12 @@ def click2argparse(command: click.Command, parser=None):
             if isinstance(param.type, click.Choice):
                 spec['choices'] = param.type.choices
             log.debug("spec:%s", spec)
-            arg = parser.add_argument(*param.opts, **spec)
+            # Click keeps the negative half of paired flags separate. Don't add spellings
+            # argparse cannot represent or already supplies (e.g. its built-in "-h").
+            secondary = [
+                opt for opt in param.secondary_opts
+                if opt[0] in parser.prefix_chars and opt not in parser._option_string_actions]
+            arg = parser.add_argument(*param.opts, *secondary, **spec)
             _complete_paths(arg, param)
         elif param.param_type_name == 'argument':
             log.debug("positional:%s", param.name)
