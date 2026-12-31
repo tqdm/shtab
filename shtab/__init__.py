@@ -630,15 +630,16 @@ def complete_zsh(parser, root_prefix=None, preamble="", choice_functions=None):
             return "({})".format(" ".join(map(str, arg.choices)))
 
     def format_optional(opt, get_help):
-        return (('{nargs}{options}"[{help}]"' if (isinstance(opt, FLAG_OPTION) or opt.nargs == 0)
-                 else '{nargs}{options}"[{help}]:{dest}:{pattern}"').format(
-                     nargs=('"(- : *)"' if (isinstance(opt, OPTION_END) or opt.nargs == REMAINDER)
-                            else '"*"' if isinstance(opt, OPTION_MULTI) else ''),
-                     options=("{{{}}}".format(",".join(opt.option_strings)) if len(
-                         opt.option_strings) > 1 else '"{}"'.format("".join(opt.option_strings))),
-                     help=escape_zsh(get_help(opt) if opt.help else opt.metavar or opt.dest),
-                     dest=opt.metavar or opt.dest, pattern=get_candidates(opt)
-                     or "").replace('""', ""))
+        # zsh's _arguments needs one message/action pair per option value.
+        count = opt.nargs if isinstance(opt.nargs, int) else 1
+        values = '' if isinstance(opt, FLAG_OPTION) else ':{dest}:{pattern}' * count
+        return ('{nargs}{options}"[{help}]' + values + '"').format(
+            nargs=('"(- : *)"' if (isinstance(opt, OPTION_END) or opt.nargs == REMAINDER) else
+                   '"*"' if isinstance(opt, OPTION_MULTI) else ''),
+            options=("{{{}}}".format(",".join(opt.option_strings)) if len(opt.option_strings) > 1
+                     else '"{}"'.format("".join(opt.option_strings))),
+            help=escape_zsh(get_help(opt) if opt.help else opt.metavar or opt.dest),
+            dest=opt.metavar or opt.dest, pattern=get_candidates(opt) or "").replace('""', "")
 
     def format_positional(opt, get_help):
         if opt.help == SUPPRESS:

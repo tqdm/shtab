@@ -861,6 +861,16 @@ def test_placeholder_help_expansion(shell):
     assert "also test thing" in completion
 
 
+def test_zsh_fixed_option_nargs(change_dir):
+    parser = ArgumentParser(prog='demo')
+    parser.add_argument('--pair', nargs=2, choices=['red', 'rose'])
+    parser.add_argument('action', choices=['run'])
+    completion = complete(parser, 'zsh')
+    assert sorted(zsh_candidates(completion, "demo --pair red r", change_dir,
+                                 'demo')) == ['red', 'rose']
+    assert zsh_candidates(completion, "demo --pair red rose r", change_dir, 'demo') == ['run']
+
+
 @pytest.mark.parametrize('hidden', [False, True])
 @pytest.mark.parametrize('parser_kwargs', [{}, {'help': "validate model"}])
 def test_zsh_subcommand_after_positional(change_dir, parser_kwargs, hidden):
