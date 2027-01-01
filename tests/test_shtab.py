@@ -309,6 +309,18 @@ def test_zsh_help_quoting(help_text, tmp_path):
     assert specs[0].count('"') == help_text.count('"')
 
 
+def test_zsh_choices_with_special_characters(change_dir):
+    """Each choice is one candidate, however it is punctuated."""
+    choices = ['fast mode', 'a:b', 'slow)', "it's", '$HOME', 'normal']
+    parser = ArgumentParser(prog='myprog', add_help=False)
+    parser.add_argument('--mode', choices=choices)
+    parser.add_argument('target', choices=choices)
+    completion = complete(parser, 'zsh')
+    assert sorted(zsh_candidates(completion, "myprog --mode ", change_dir,
+                                 'myprog')) == sorted(choices)
+    assert sorted(zsh_candidates(completion, "myprog ", change_dir, 'myprog')) == sorted(choices)
+
+
 @fix_shell
 def test_non_sequence_choices(shell, tmp_path):
     parser = ArgumentParser(prog='myprog', add_help=False)
