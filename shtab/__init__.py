@@ -604,6 +604,22 @@ def escape_zsh(string):
     return head(re.sub(r"([^\w\s.,()-])", r"\\\1", str(string))) if string else ""
 
 
+def escape_zsh_choice(choice):
+    """
+    Backslash-escape a choice for a `(...)` `_arguments` action.
+
+    `_arguments` re-parses the action as shell words, so spaces would split a
+    choice, `:` would start a description, and `)` would end the list early.
+    The spec itself is double-quoted, where a backslash before `$`, `` ` ``,
+    `"` or `\\` is removed again, so those need a second round of escaping
+    to reach `_arguments` intact (and unexpanded).
+    """
+    if not str(choice):
+        return "''"
+    escaped = re.sub(r"([^\w./-])", r"\\\1", str(choice))
+    return re.sub(r"\\([$`\"\\])", lambda match: "\\"*3 + match.group(1), escaped)
+
+
 @mark_completer('zsh')
 def complete_zsh(parser, root_prefix=None, preamble="", choice_functions=None):
     """
@@ -627,7 +643,7 @@ def complete_zsh(parser, root_prefix=None, preamble="", choice_functions=None):
             first = next(iter(arg.choices))
             if isinstance(first, Choice):
                 return choice_type2fn[first.type]
-            return "({})".format(" ".join(map(str, arg.choices)))
+            return "({})".format(" ".join(map(escape_zsh_choice, arg.choices)))
 
     def format_optional(opt, get_help):
         return (('{nargs}{options}"[{help}]"' if (isinstance(opt, FLAG_OPTION) or opt.nargs == 0)
