@@ -1189,6 +1189,22 @@ def test_bash_option_value_equal_to_command_name(test_parser, words, expected):
     shell.test(f'"${{COMPREPLY[*]}}" = "{expected}"')
 
 
+@pytest.mark.parametrize(
+    'words,expected',
+    [
+        # bash splits `--opt=value` at `=` (COMP_WORDBREAKS), but a single
+        # word must also work when `=` is not a word-break character
+        ("myprog create --exclude-from = x ''", "alpha beta"),
+        ("myprog create --exclude-from=x ''", "alpha beta"),
+        ("myprog --repo = foo ''", "create delete list"),
+        ("myprog --repo=foo ''", "create delete list"),])
+def test_bash_option_equals_value(test_parser, words, expected):
+    completion = complete(test_parser, 'bash')
+    shell = Bash(completion + f"\nCOMP_WORDS=({words}); COMP_CWORD=$((${{#COMP_WORDS[@]}} - 1));"
+                 " _shtab_myprog;")
+    shell.test(f'"${{COMPREPLY[*]}}" = "{expected}"')
+
+
 @pytest.fixture
 def bash_var_parser(change_dir, monkeypatch):
     """`test` parser: plain int option plus `FILE`/`DIRECTORY`-completed ones."""

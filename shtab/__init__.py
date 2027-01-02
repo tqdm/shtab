@@ -508,6 +508,18 @@ ${root_prefix}() {
         # no more input expected from current action);
         # the next positional action can fill in here
         _set_new_action $this_word false
+      elif [[ $pos_only = 0 && $this_word == *=* &&
+              " ${current_option_strings[@]} " == *" ${this_word%%=*} "* ]]; then
+        # `--opt=value` in a single word (e.g. `=` not in COMP_WORDBREAKS):
+        # the value after `=` already counts as one supplied argument
+        _set_new_action "${this_word%%=*}" false
+        let "current_action_args_start_index -= 1"
+      elif [[ $pos_only = 0 && $this_word == "=" &&
+              $current_action_is_positional = false &&
+              $current_action_nargs != 0 ]]; then
+        # bash normally splits `--opt=value` at `=` into separate words;
+        # the separator itself is not the option's value
+        let "current_action_args_start_index += 1"
       fi
 
       if [[ "$current_action_nargs" != "*" ]] && \\
